@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>WishBox</title>
+</head>
+<body>
+    <h1>🎬 WishBox - 영화 위시 리스트</h1>
+
+    <h2>검색해서 추가하기</h2>
+    <input type="text" id="searchInput" placeholder="검색할 영화 제목">
+    <button onclick="searchMovies()">검색</button>
+
+    <div id="searchResults"></div>
+
+    <h2>내 리스트</h2>
+    <div id="movieList"></div>
+
+    <script>
+    async function loadMovies() {
+    const res = await fetch("/movies");
+    const movies = await res.json();
+
+    const container = document.getElementById("movieList");
+    container.innerHTML = "";
+
+    movies.forEach(movie => {
+        const div = document.createElement("div");
+        div.style.marginBottom = "12px";
+        div.style.display = "flex";
+        div.style.gap = "8px";
+        div.style.alignItems = "center";
+
+        if (movie.poster_url) {
+            const img = document.createElement("img");
+            img.src = movie.poster_url;
+            img.alt = movie.title;
+            img.style.width = "60px";
+            img.style.borderRadius = "4px";
+            div.appendChild(img);
+        }
+
+        const textDiv = document.createElement("div");
+        textDiv.innerHTML = `<b>${movie.title}</b>`;
+
+        const button = document.createElement("button");
+        button.textContent = "삭제";
+        button.addEventListener("click", () => deleteMovie(movie.id));
+
+        textDiv.appendChild(document.createElement("br"));
+        textDiv.appendChild(button);
+
+        div.appendChild(textDiv);
+
+        container.appendChild(div);
+    });
+}
+
+    async function deleteMovie(id) {
+        await fetch(`/movies/${id}`, {
+            method: "DELETE"
+        });
+        loadMovies();
+    }
+
+    // --- 여기부터 검색 관련 ---
+
+    async function searchMovies() {
+        const query = document.getElementById("searchInput").value;
+        if (!query) {
+            alert("검색어를 입력해줘.");
+            return;
+        }
+
+        const res = await fetch(`/search/movies?query=${encodeURIComponent(query)}`);
+        const results = await res.json();
+
+        const container = document.getElementById("searchResults");
+        container.innerHTML = "";
+
+        if (results.length === 0) {
+            container.innerHTML = "<p>검색 결과가 없습니다.</p>";
+            return;
+        }
+
+        results.forEach(item => {
+            const div = document.createElement("div");
+            const title = item.title || "";
+            const overview = item.overview || "";
+            const releaseDate = item.release_date || "";
+            const posterUrl = item.poster_url || "";
+
+            div.style.marginBottom = "12px";
+            div.style.borderBottom = "1px solid #ddd";
+            div.style.paddingBottom = "8px";
+            div.style.display = "flex";
+            div.style.gap = "8px";
+
+            // 포스터 이미지
+            if (posterUrl) {
+                const img = document.createElement("img");
+                img.src = posterUrl;
+                img.alt = title;
+                img.style.width = "80px";
+                img.style.borderRadius = "4px";
+                div.appendChild(img);
+            }
+
+            // 텍스트 영역
+            const textDiv = document.createElement("div");
+            textDiv.innerHTML = `
+                <b>${title}</b> ${releaseDate ? `(${releaseDate})` : ""}<br>
+                <small>${overview}</small><br>
+            `;
+
+            const button = document.createElement("button");
+            button.textContent = "위시리스트에 추가";
+            button.addEventListener("click", () => {
+                addMovieFromSearch(title, posterUrl);
+            });
+
+            textDiv.appendChild(button);
+            div.appendChild(textDiv);
+
+            container.appendChild(div);
+        });
+    }
+
+
+    async function addMovieFromSearch(title, posterUrl) {
+    await fetch("/movies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, poster_url: posterUrl })
+    });
+    loadMovies();
+    alert(`"${title}" 를 위시리스트에 추가했어.`);
+}
+
+
+    // 페이지 들어오면 바로 위시 리스트 로드
+    loadMovies();
+</script>
+
+</body>
+</html>
