@@ -43,6 +43,7 @@ class MovieRead(BaseModel):
     id: int
     title: str
     poster_url: Optional[str] = None
+    status : str
     added_at: datetime
 
     class Config:
@@ -70,7 +71,8 @@ def health_check():
 def create_movie(movie: MovieCreate, db: Session = Depends(get_db)):
     db_movie = Movie(
         title=movie.title,
-        poster_url=movie.poster_url
+        poster_url=movie.poster_url,
+        status="wish",
     )
     db.add(db_movie)
     db.commit()
@@ -142,3 +144,16 @@ def search_movies(query: str):
             )
         )
     return trimmed
+
+# --- 봤어요 --- 엔드 포인트
+
+@app.patch("/movies/{movie_id}/status")
+def update_movie_status(movie_id: int, status: str, db: Session = Depends(get_db)):
+    movie = db.query(Movie).filter(Movie.id == movie_id).first()
+    if not movie:
+        raise HTTPException(status_code=404, detail="Movie not found")
+
+    movie.status = status
+    db.commit()
+    db.refresh(movie)
+    return {"message": "Status updated"}

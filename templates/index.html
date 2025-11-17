@@ -13,48 +13,74 @@
 
     <div id="searchResults"></div>
 
-    <h2>내 리스트</h2>
-    <div id="movieList"></div>
+    <h2>보고 싶은 영화</h2>
+    <div id="wishList"></div>
+
+    <h2>본 영화</h2>
+    <div id="doneList"></div>
+
 
     <script>
     async function loadMovies() {
-    const res = await fetch("/movies");
-    const movies = await res.json();
+        const res = await fetch("/movies");
+        const movies = await res.json();
 
-    const container = document.getElementById("movieList");
-    container.innerHTML = "";
+        const wishContainer = document.getElementById("wishList");
+        const doneContainer = document.getElementById("doneList");
 
-    movies.forEach(movie => {
-        const div = document.createElement("div");
-        div.style.marginBottom = "12px";
-        div.style.display = "flex";
-        div.style.gap = "8px";
-        div.style.alignItems = "center";
+        wishContainer.innerHTML = "";
+        doneContainer.innerHTML = "";
 
-        if (movie.poster_url) {
-            const img = document.createElement("img");
-            img.src = movie.poster_url;
-            img.alt = movie.title;
-            img.style.width = "60px";
-            img.style.borderRadius = "4px";
-            div.appendChild(img);
-        }
+        movies.forEach(movie => {
+            const div = document.createElement("div");
+            div.style.marginBottom = "12px";
+            div.style.display = "flex";
+            div.style.gap = "8px";
+            div.style.alignItems = "center";
 
-        const textDiv = document.createElement("div");
-        textDiv.innerHTML = `<b>${movie.title}</b>`;
+            if (movie.poster_url) {
+                const img = document.createElement("img");
+                img.src = movie.poster_url;
+                img.alt = movie.title;
+                img.style.width = "60px";
+                img.style.borderRadius = "4px";
+                div.appendChild(img);
+            }
 
-        const button = document.createElement("button");
-        button.textContent = "삭제";
-        button.addEventListener("click", () => deleteMovie(movie.id));
+            const textDiv = document.createElement("div");
+            textDiv.innerHTML = `<b>${movie.title}</b>`;
 
-        textDiv.appendChild(document.createElement("br"));
-        textDiv.appendChild(button);
+            // 공통: 삭제 버튼
+            const deleteBtn = document.createElement("button");
+            deleteBtn.textContent = "삭제";
+            deleteBtn.addEventListener("click", () => deleteMovie(movie.id));
+            textDiv.appendChild(document.createElement("br"));
+            textDiv.appendChild(deleteBtn);
 
-        div.appendChild(textDiv);
+            // status에 따라 다른 버튼
+            if (movie.status === "wish") {
+                const doneBtn = document.createElement("button");
+                doneBtn.textContent = "봤어요";
+                doneBtn.style.marginLeft = "8px";
+                doneBtn.addEventListener("click", () => markAsDone(movie.id));
+                textDiv.appendChild(doneBtn);
 
-        container.appendChild(div);
-    });
-}
+                div.appendChild(textDiv);
+                wishContainer.appendChild(div);
+            } else if (movie.status === "done") {
+                // 되돌리기 버튼을 줄지 말지는 선택
+                const backBtn = document.createElement("button");
+                backBtn.textContent = "다시 보고싶어요";
+                backBtn.style.marginLeft = "8px";
+                backBtn.addEventListener("click", () => markAsWish(movie.id));
+                textDiv.appendChild(backBtn);
+
+                div.appendChild(textDiv);
+                doneContainer.appendChild(div);
+            }
+        });
+    }
+
 
     async function deleteMovie(id) {
         await fetch(`/movies/${id}`, {
@@ -136,6 +162,20 @@
     loadMovies();
     alert(`"${title}" 를 위시리스트에 추가했어.`);
 }
+
+    async function markAsDone(id) {
+        await fetch(`/movies/${id}/status?status=done`, {
+            method: "PATCH"
+        });
+        loadMovies();
+    }
+
+    async function markAsWish(id) {
+        await fetch(`/movies/${id}/status?status=wish`, {
+            method: "PATCH"
+        });
+        loadMovies();
+    }
 
 
     // 페이지 들어오면 바로 위시 리스트 로드
