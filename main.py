@@ -38,15 +38,16 @@ class MovieCreate(BaseModel):
     title: str
     poster_url: Optional[str] = None
     status: Optional[str] = "wish"
-
+    type : Optional[str] = "movie"
 
 class MovieRead(BaseModel):
     id: int
     title: str
     poster_url: Optional[str] = None
     status : str
+    type: str
     added_at: datetime
-
+    
     class Config:
         # pydantic v1 스타일 (v2에서도 호환 모드면 작동)
         from_attributes = True
@@ -71,14 +72,19 @@ def health_check():
 @app.post("/movies", response_model=MovieRead)
 def create_movie(movie: MovieCreate, db: Session = Depends(get_db)):
     status = movie.status or "wish"
+    content_type = movie.type or "movie"
     #방어적으로 허용된 값만 받도록
     if status not in ("wish","done"):
         status = "wish"
+    
+    if content_type not in ("movie", "tv", "book"):
+        content_type = "movie"
     
     db_movie = Movie(
         title=movie.title,
         poster_url=movie.poster_url,
         status=status,
+        type=content_type
     )
     db.add(db_movie)
     db.commit()
@@ -150,6 +156,72 @@ def search_movies(query: str):
             )
         )
     return trimmed
+    
+@app.get("/search/tv")
+def search_tv(query: str):
+    import requests
+    import os
+
+    url = "https://api.themoviedb.org/3/search/multi"
+    params = {
+        "api_key": TMDB_API_KEY,
+        "query": query,
+        "language": "ko-KR"
+    }
+
+    response = requests.get(url, params=params)
+    data = response.json()
+
+    results = data.get("results", [])
+
+    normalized = []
+    for item in results:
+        # ⭐ TV만 필터링 (가장 중요한 부분!)
+        if item.get("media_type") != "tv":
+            continue
+
+        normalized.append({
+            "title": item.get("name"),
+            "overview": item.get("overview"),
+            "release_date": item.get("first_air_date"),
+            "poster_url": f"https://image.tmdb.org/t/p/w500{item.get('poster_path')}" if item.get("poster_path") else None
+        })
+
+    return normalized
+
+@app.get("/search/books")
+def search_books(query: str):
+    import requests
+
+    # Kakao REST API Key 직접 지정
+    KAKAO_API_KEY = "5698f191458af31ce10876139e14c3b8"
+
+    url = "https://dapi.kakao.com/v3/search/book"
+    headers = {
+        "Authorization": f"KakaoAK {KAKAO_API_KEY}"
+    }
+    params = {
+        "query": query,
+        "size": 20,  # 한 번에 20개까지
+        "target": "title"  # 제목 기반 검색 → 정확도 가장 안정적
+    }
+
+    resp = requests.get(url, headers=headers, params=params)
+    data = resp.json()
+    docs = data.get("documents", [])
+
+    normalized = []
+    for item in docs:
+        normalized.append({
+            "title": item.get("title"),
+            "overview": item.get("contents"),
+            "release_date": item.get("datetime"),
+            "poster_url": item.get("thumbnail")
+        })
+
+    return normalized
+
+
 
 # --- 봤어요 --- 엔드 포인트
 
@@ -163,3 +235,4 @@ def update_movie_status(movie_id: int, status: str, db: Session = Depends(get_db
     db.commit()
     db.refresh(movie)
     return {"message": "Status updated"}
+

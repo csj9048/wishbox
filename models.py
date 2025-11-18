@@ -11,4 +11,5 @@ class Movie(Base):
     title = Column(String, nullable=False, index=True)
     poster_url = Column(String, nullable=True)
     status = Column(String, default="wish")  
+    type = Column(String, default="movie")
     added_at = Column(DateTime, default=datetime.utcnow)

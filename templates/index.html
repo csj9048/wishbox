@@ -1,264 +1,422 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="utf-8" />
-    <title>WishBox</title>
-    <style>
-  #tabs {
-    margin-bottom: 8px;
-  }
-  #tabs button {
-    padding: 6px 12px;
-    margin-right: 4px;
-    border: 1px solid #ccc;
-    background: #f5f5f5;
-    cursor: pointer;
-  }
-  #tabs button.active-tab {
-    background: #333;
-    color: white;
-    border-color: #333;
-  }
-</style>
+  <meta charset="utf-8" />
+  <title>WishBox</title>
+  <style>
+    /* 상단 상태 탭 (보고싶은 / 본) */
+    #tabs {
+      margin-bottom: 8px;
+    }
+    #tabs button {
+      padding: 6px 12px;
+      margin-right: 4px;
+      border: 1px solid #ccc;
+      background: #f5f5f5;
+      cursor: pointer;
+    }
+    #tabs button.active-tab {
+      background: #333;
+      color: white;
+      border-color: #333;
+    }
 
+    /* 하위 콘텐츠 타입 탭 (영화 / 드라마 / 책) */
+    .type-tabs {
+      margin-top: 8px;
+      margin-bottom: 4px;
+    }
+    .type-tabs button {
+      padding: 4px 10px;
+      margin-right: 4px;
+      border: 1px solid #ddd;
+      background: #f9f9f9;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .type-tabs button.active-type-tab {
+      background: #222;
+      color: #fff;
+      border-color: #222;
+    }
+
+    /* 그리드 + 카드 */
+    .poster-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .poster-card {
+      width: 180px;
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.2s ease;
+    }
+
+    .poster-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.15);
+    }
+
+    .poster-card img {
+      width: 100%;
+      display: block;
+    }
+
+    .poster-card-body {
+      padding: 8px 10px 10px;
+    }
+
+    .poster-card-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .poster-card-actions {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .poster-card-actions button {
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
 </head>
 <body>
-    <h1>🎬 WishBox - 영화 위시 리스트</h1>
+  <h1>🎬 WishBox</h1>
 
-     <h2>내 영화 리스트</h2>
+  <h2>내 콘텐츠 리스트</h2>
 
-    <div id="tabs">
+  <!-- 상단 상태 탭: 보고싶은 / 본 -->
+  <div id="tabs">
     <button id="tab-wish" onclick="showWishTab()">보고싶은</button>
     <button id="tab-done" onclick="showDoneTab()">본</button>
+  </div>
+
+  <hr>
+
+  <!-- 보고싶은 섹션 -->
+  <div id="wishSection">
+    <h3>보고 싶은 목록</h3>
+
+    <!-- 하위 콘텐츠 타입 탭 -->
+    <div class="type-tabs">
+      <button id="wish-type-movie" onclick="setContentType('movie')">영화</button>
+      <button id="wish-type-tv" onclick="setContentType('tv')">드라마</button>
+      <button id="wish-type-book" onclick="setContentType('book')">책</button>
     </div>
 
-    <hr>
-
-    <div id="wishSection">
-    <h3>보고 싶은 영화</h3>
-
-    <!-- 보고싶은 탭 전용 검색 -->
+    <!-- 검색 -->
     <div>
-        <input type="text" id="wishSearchInput" placeholder="보고싶은 영화 검색">
-        <button onclick="searchMovies('wish')">검색</button>
+      <input type="text" id="wishSearchInput" placeholder="보고싶은 콘텐츠 검색">
+      <button onclick="searchMovies('wish')">검색</button>
     </div>
-    <div id="wishSearchResults"></div>
+    <div id="wishSearchResults" class="poster-grid"></div>
 
-    <!-- 위시 리스트 -->
-    <div id="wishList"></div>
+    <!-- 리스트 -->
+    <div id="wishList" class="poster-grid"></div>
+  </div>
+
+  <!-- 본 섹션 -->
+  <div id="doneSection" style="display: none;">
+    <h3>본 목록</h3>
+
+    <!-- 하위 콘텐츠 타입 탭 -->
+    <div class="type-tabs">
+      <button id="done-type-movie" onclick="setContentType('movie')">영화</button>
+      <button id="done-type-tv" onclick="setContentType('tv')">드라마</button>
+      <button id="done-type-book" onclick="setContentType('book')">책</button>
     </div>
 
-    <div id="doneSection" style="display: none;">
-    <h3>본 영화</h3>
-
-    <!-- 본 영화 탭 전용 검색 -->
+    <!-- 검색 -->
     <div>
-        <input type="text" id="doneSearchInput" placeholder="본 영화 검색">
-        <button onclick="searchMovies('done')">검색</button>
+      <input type="text" id="doneSearchInput" placeholder="본 콘텐츠 검색">
+      <button onclick="searchMovies('done')">검색</button>
     </div>
-    <div id="doneSearchResults"></div>
+    <div id="doneSearchResults" class="poster-grid"></div>
 
-    <!-- 본 영화 리스트 -->
-    <div id="doneList"></div>
-    </div>
+    <!-- 리스트 -->
+    <div id="doneList" class="poster-grid"></div>
+  </div>
 
+  <script>
+    // 현재 선택된 상태(보고싶은/본) + 타입(영화/드라마/책)
+    let currentStatus = "wish";  // "wish" or "done"
+    let currentType = "movie";   // "movie" or "tv" or "book"
 
-
-    <script>
+    // 상태 + 타입에 맞는 리스트 렌더링
     async function loadMovies() {
-        const res = await fetch("/movies");
-        const movies = await res.json();
+      const res = await fetch("/movies");
+      const movies = await res.json();
 
-        const wishContainer = document.getElementById("wishList");
-        const doneContainer = document.getElementById("doneList");
+      const wishContainer = document.getElementById("wishList");
+      const doneContainer = document.getElementById("doneList");
 
-        wishContainer.innerHTML = "";
-        doneContainer.innerHTML = "";
+      wishContainer.innerHTML = "";
+      doneContainer.innerHTML = "";
 
-        movies.forEach(movie => {
-            const div = document.createElement("div");
-            div.style.marginBottom = "12px";
-            div.style.display = "flex";
-            div.style.gap = "8px";
-            div.style.alignItems = "center";
+      movies.forEach(movie => {
+        const movieStatus = movie.status || "wish";
+        const movieType = movie.type || "movie";
 
-            if (movie.poster_url) {
-                const img = document.createElement("img");
-                img.src = movie.poster_url;
-                img.alt = movie.title;
-                img.style.width = "60px";
-                img.style.borderRadius = "4px";
-                div.appendChild(img);
-            }
+        // 현재 타입과 맞지 않으면 스킵
+        if (movieType !== currentType) return;
 
-            const textDiv = document.createElement("div");
-            textDiv.innerHTML = `<b>${movie.title}</b>`;
+        const card = document.createElement("div");
+        card.className = "poster-card";
 
-            // 공통: 삭제 버튼
-            const deleteBtn = document.createElement("button");
-            deleteBtn.textContent = "삭제";
-            deleteBtn.addEventListener("click", () => deleteMovie(movie.id));
-            textDiv.appendChild(document.createElement("br"));
-            textDiv.appendChild(deleteBtn);
+        if (movie.poster_url) {
+          const img = document.createElement("img");
+          img.src = movie.poster_url;
+          img.alt = movie.title;
+          card.appendChild(img);
+        }
 
-            // status에 따라 다른 버튼
-            if (movie.status === "wish") {
-                const doneBtn = document.createElement("button");
-                doneBtn.textContent = "봤어요";
-                doneBtn.style.marginLeft = "8px";
-                doneBtn.addEventListener("click", () => markAsDone(movie.id));
-                textDiv.appendChild(doneBtn);
+        const body = document.createElement("div");
+        body.className = "poster-card-body";
 
-                div.appendChild(textDiv);
-                wishContainer.appendChild(div);
-            } else if (movie.status === "done") {
-                // 되돌리기 버튼을 줄지 말지는 선택
-                const backBtn = document.createElement("button");
-                backBtn.textContent = "다시 보고싶어요";
-                backBtn.style.marginLeft = "8px";
-                backBtn.addEventListener("click", () => markAsWish(movie.id));
-                textDiv.appendChild(backBtn);
+        const titleEl = document.createElement("div");
+        titleEl.className = "poster-card-title";
+        titleEl.textContent = movie.title;
 
-                div.appendChild(textDiv);
-                doneContainer.appendChild(div);
-            }
-        });
+        const actions = document.createElement("div");
+        actions.className = "poster-card-actions";
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.textContent = "삭제";
+        deleteBtn.addEventListener("click", () => deleteMovie(movie.id));
+        actions.appendChild(deleteBtn);
+
+        if (movieStatus === "wish") {
+          const doneBtn = document.createElement("button");
+          doneBtn.textContent = "봤어요";
+          doneBtn.addEventListener("click", () => markAsDone(movie.id));
+          actions.appendChild(doneBtn);
+
+          body.appendChild(titleEl);
+          body.appendChild(actions);
+          card.appendChild(body);
+          wishContainer.appendChild(card);
+        } else if (movieStatus === "done") {
+          const backBtn = document.createElement("button");
+          backBtn.textContent = "다시 보고싶어요";
+          backBtn.addEventListener("click", () => markAsWish(movie.id));
+          actions.appendChild(backBtn);
+
+          body.appendChild(titleEl);
+          body.appendChild(actions);
+          card.appendChild(body);
+          doneContainer.appendChild(card);
+        }
+      });
     }
-
 
     async function deleteMovie(id) {
-        await fetch(`/movies/${id}`, {
-            method: "DELETE"
-        });
-        loadMovies();
+      await fetch(`/movies/${id}`, {
+        method: "DELETE"
+      });
+      loadMovies();
     }
-
-    // --- 여기부터 검색 관련 ---
-
-    async function searchMovies(target) {
-        // target: "wish" 또는 "done"
-        const inputId = target === "wish" ? "wishSearchInput" : "doneSearchInput";
-        const resultsId = target === "wish" ? "wishSearchResults" : "doneSearchResults";
-
-        const query = document.getElementById(inputId).value;
-        if (!query) {
-            alert("검색어를 입력해줘.");
-            return;
-        }
-
-        const res = await fetch(`/search/movies?query=${encodeURIComponent(query)}`);
-        const results = await res.json();
-
-        const container = document.getElementById(resultsId);
-        container.innerHTML = "";
-
-        if (results.length === 0) {
-            container.innerHTML = "<p>검색 결과가 없습니다.</p>";
-            return;
-        }
-
-        results.forEach(item => {
-            const div = document.createElement("div");
-            const title = item.title || "";
-            const overview = item.overview || "";
-            const releaseDate = item.release_date || "";
-            const posterUrl = item.poster_url || "";
-
-            div.style.marginBottom = "12px";
-            div.style.borderBottom = "1px solid #ddd";
-            div.style.paddingBottom = "8px";
-            div.style.display = "flex";
-            div.style.gap = "8px";
-
-            // 포스터
-            if (posterUrl) {
-                const img = document.createElement("img");
-                img.src = posterUrl;
-                img.alt = title;
-                img.style.width = "60px";
-                img.style.borderRadius = "4px";
-                div.appendChild(img);
-            }
-
-            const textDiv = document.createElement("div");
-            textDiv.innerHTML = `
-                <b>${title}</b> ${releaseDate ? `(${releaseDate})` : ""}<br>
-                <small>${overview}</small><br>
-            `;
-
-            const button = document.createElement("button");
-            button.textContent = target === "wish" ? "보고싶은에 추가" : "본 영화에 추가";
-            button.addEventListener("click", () => {
-                addMovieFromSearch(title, posterUrl, target);
-            });
-
-            textDiv.appendChild(button);
-            div.appendChild(textDiv);
-
-            container.appendChild(div);
-        });
-    }
-
-
-
-    async function addMovieFromSearch(title, posterUrl, target) {
-    const status = target === "done" ? "done" : "wish";
-
-    await fetch("/movies", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            title,
-            poster_url: posterUrl,
-            status: status
-        })
-    });
-
-    loadMovies();
-
-    alert(
-        status === "wish"
-        ? `"${title}" 를 보고싶은 영화에 추가했어.`
-        : `"${title}" 를 본 영화에 추가했어.`
-    );
-}
-
 
     async function markAsDone(id) {
-        await fetch(`/movies/${id}/status?status=done`, {
-            method: "PATCH"
-        });
-        loadMovies();
+      await fetch(`/movies/${id}/status?status=done`, {
+        method: "PATCH"
+      });
+      loadMovies();
     }
 
     async function markAsWish(id) {
-        await fetch(`/movies/${id}/status?status=wish`, {
-            method: "PATCH"
-        });
-        loadMovies();
+      await fetch(`/movies/${id}/status?status=wish`, {
+        method: "PATCH"
+      });
+      loadMovies();
     }
 
-// 아래는 탭 전환용    
+    // 검색 (status: "wish" / "done")
+    async function searchMovies(status) {
+    const inputId = status === "wish" ? "wishSearchInput" : "doneSearchInput";
+    const resultsId = status === "wish" ? "wishSearchResults" : "doneSearchResults";
+
+    const query = document.getElementById(inputId).value;
+    if (!query) {
+        alert("검색어를 입력해줘.");
+        return;
+    }
+
+    // currentType에 따라 다른 검색 API 호출!
+    let endpoint = "";
+    if (currentType === "movie") {
+        endpoint = `/search/movies?query=${encodeURIComponent(query)}`;
+    } else if (currentType === "tv") {
+        endpoint = `/search/tv?query=${encodeURIComponent(query)}`;
+    } else if (currentType === "book") {
+        endpoint = `/search/books?query=${encodeURIComponent(query)}`;
+    }
+
+    const res = await fetch(endpoint);
+    const results = await res.json();
+
+    const container = document.getElementById(resultsId);
+    container.innerHTML = "";
+
+    if (results.length === 0) {
+        container.innerHTML = "<p>검색 결과가 없습니다.</p>";
+        return;
+    }
+
+    results.forEach(item => {
+        const title = item.title || "";
+        const overview = item.overview || "";
+        const releaseDate = item.release_date || "";
+        const posterUrl = item.poster_url || "";
+
+        const card = document.createElement("div");
+        card.className = "poster-card";
+
+        if (posterUrl) {
+        const img = document.createElement("img");
+        img.src = posterUrl;
+        img.alt = title;
+        card.appendChild(img);
+        }
+
+        const body = document.createElement("div");
+        body.className = "poster-card-body";
+
+        const titleEl = document.createElement("div");
+        titleEl.className = "poster-card-title";
+        titleEl.textContent = releaseDate ? `${title} (${releaseDate})` : title;
+
+        const overviewEl = document.createElement("div");
+        overviewEl.style.fontSize = "12px";
+        overviewEl.style.color = "#555";
+        overviewEl.style.marginBottom = "6px";
+        overviewEl.textContent = overview;
+
+        const actions = document.createElement("div");
+        actions.className = "poster-card-actions";
+
+        const button = document.createElement("button");
+        button.textContent = status === "wish" ? "보고싶은에 추가" : "본 목록에 추가";
+        button.addEventListener("click", () => {
+        addMovieFromSearch(title, posterUrl, status);
+        });
+
+        actions.appendChild(button);
+
+        body.appendChild(titleEl);
+        body.appendChild(overviewEl);
+        body.appendChild(actions);
+
+        card.appendChild(body);
+        container.appendChild(card);
+    });
+    }
+
+
+    // 검색 결과에서 추가
+    async function addMovieFromSearch(title, posterUrl, status) {
+      const type = currentType || "movie";
+
+      await fetch("/movies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title,
+          poster_url: posterUrl,
+          status: status,   // "wish" or "done"
+          type: type        // "movie" / "tv" / "book"
+        })
+      });
+
+      await loadMovies();
+
+      // 검색창 & 결과 초기화
+      if (status === "wish") {
+        document.getElementById("wishSearchInput").value = "";
+        document.getElementById("wishSearchResults").innerHTML = "";
+      } else {
+        document.getElementById("doneSearchInput").value = "";
+        document.getElementById("doneSearchResults").innerHTML = "";
+      }
+    }
 
     function showWishTab() {
-    document.getElementById("wishSection").style.display = "block";
-    document.getElementById("doneSection").style.display = "none";
+      currentStatus = "wish";
 
-    document.getElementById("tab-wish").classList.add("active-tab");
-    document.getElementById("tab-done").classList.remove("active-tab");
-}
+      document.getElementById("wishSection").style.display = "block";
+      document.getElementById("doneSection").style.display = "none";
+
+      document.getElementById("tab-wish").classList.add("active-tab");
+      document.getElementById("tab-done").classList.remove("active-tab");
+
+      loadMovies();
+      updateTypeTabUI();
+    }
 
     function showDoneTab() {
-    document.getElementById("wishSection").style.display = "none";
-    document.getElementById("doneSection").style.display = "block";
+      currentStatus = "done";
 
-    document.getElementById("tab-done").classList.add("active-tab");
-    document.getElementById("tab-wish").classList.remove("active-tab");
-}
+      document.getElementById("wishSection").style.display = "none";
+      document.getElementById("doneSection").style.display = "block";
 
-    // 페이지 들어오면 바로 위시 리스트 로드
-    loadMovies();
-</script>
+      document.getElementById("tab-done").classList.add("active-tab");
+      document.getElementById("tab-wish").classList.remove("active-tab");
 
+      loadMovies();
+      updateTypeTabUI();
+    }
+
+    // 콘텐츠 타입 탭 클릭 (영화/드라마/책)
+    function setContentType(type) {
+      currentType = type;
+      updateTypeTabUI();
+      loadMovies();
+
+      // 현재 섹션의 검색 결과는 정리
+      if (currentStatus === "wish") {
+        document.getElementById("wishSearchResults").innerHTML = "";
+      } else {
+        document.getElementById("doneSearchResults").innerHTML = "";
+      }
+    }
+
+    function updateTypeTabUI() {
+      const types = ["movie", "tv", "book"];
+      const statuses = ["wish", "done"];
+
+      types.forEach(t => {
+        statuses.forEach(s => {
+          const btn = document.getElementById(`${s}-type-${t}`);
+          if (!btn) return;
+          if (t === currentType) {
+            btn.classList.add("active-type-tab");
+          } else {
+            btn.classList.remove("active-type-tab");
+          }
+        });
+      });
+    }
+
+    // 초기 상태
+    window.addEventListener("load", () => {
+      currentStatus = "wish";
+      currentType = "movie";
+      loadMovies();
+      showWishTab();
+      updateTypeTabUI();
+    });
+  </script>
 </body>
 </html>
