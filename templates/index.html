@@ -3,21 +3,65 @@
 <head>
     <meta charset="utf-8" />
     <title>WishBox</title>
+    <style>
+  #tabs {
+    margin-bottom: 8px;
+  }
+  #tabs button {
+    padding: 6px 12px;
+    margin-right: 4px;
+    border: 1px solid #ccc;
+    background: #f5f5f5;
+    cursor: pointer;
+  }
+  #tabs button.active-tab {
+    background: #333;
+    color: white;
+    border-color: #333;
+  }
+</style>
+
 </head>
 <body>
     <h1>🎬 WishBox - 영화 위시 리스트</h1>
 
-    <h2>검색해서 추가하기</h2>
-    <input type="text" id="searchInput" placeholder="검색할 영화 제목">
-    <button onclick="searchMovies()">검색</button>
+     <h2>내 영화 리스트</h2>
 
-    <div id="searchResults"></div>
+    <div id="tabs">
+    <button id="tab-wish" onclick="showWishTab()">보고싶은</button>
+    <button id="tab-done" onclick="showDoneTab()">본</button>
+    </div>
 
-    <h2>보고 싶은 영화</h2>
+    <hr>
+
+    <div id="wishSection">
+    <h3>보고 싶은 영화</h3>
+
+    <!-- 보고싶은 탭 전용 검색 -->
+    <div>
+        <input type="text" id="wishSearchInput" placeholder="보고싶은 영화 검색">
+        <button onclick="searchMovies('wish')">검색</button>
+    </div>
+    <div id="wishSearchResults"></div>
+
+    <!-- 위시 리스트 -->
     <div id="wishList"></div>
+    </div>
 
-    <h2>본 영화</h2>
+    <div id="doneSection" style="display: none;">
+    <h3>본 영화</h3>
+
+    <!-- 본 영화 탭 전용 검색 -->
+    <div>
+        <input type="text" id="doneSearchInput" placeholder="본 영화 검색">
+        <button onclick="searchMovies('done')">검색</button>
+    </div>
+    <div id="doneSearchResults"></div>
+
+    <!-- 본 영화 리스트 -->
     <div id="doneList"></div>
+    </div>
+
 
 
     <script>
@@ -91,8 +135,12 @@
 
     // --- 여기부터 검색 관련 ---
 
-    async function searchMovies() {
-        const query = document.getElementById("searchInput").value;
+    async function searchMovies(target) {
+        // target: "wish" 또는 "done"
+        const inputId = target === "wish" ? "wishSearchInput" : "doneSearchInput";
+        const resultsId = target === "wish" ? "wishSearchResults" : "doneSearchResults";
+
+        const query = document.getElementById(inputId).value;
         if (!query) {
             alert("검색어를 입력해줘.");
             return;
@@ -101,7 +149,7 @@
         const res = await fetch(`/search/movies?query=${encodeURIComponent(query)}`);
         const results = await res.json();
 
-        const container = document.getElementById("searchResults");
+        const container = document.getElementById(resultsId);
         container.innerHTML = "";
 
         if (results.length === 0) {
@@ -122,17 +170,16 @@
             div.style.display = "flex";
             div.style.gap = "8px";
 
-            // 포스터 이미지
+            // 포스터
             if (posterUrl) {
                 const img = document.createElement("img");
                 img.src = posterUrl;
                 img.alt = title;
-                img.style.width = "80px";
+                img.style.width = "60px";
                 img.style.borderRadius = "4px";
                 div.appendChild(img);
             }
 
-            // 텍스트 영역
             const textDiv = document.createElement("div");
             textDiv.innerHTML = `
                 <b>${title}</b> ${releaseDate ? `(${releaseDate})` : ""}<br>
@@ -140,9 +187,9 @@
             `;
 
             const button = document.createElement("button");
-            button.textContent = "위시리스트에 추가";
+            button.textContent = target === "wish" ? "보고싶은에 추가" : "본 영화에 추가";
             button.addEventListener("click", () => {
-                addMovieFromSearch(title, posterUrl);
+                addMovieFromSearch(title, posterUrl, target);
             });
 
             textDiv.appendChild(button);
@@ -153,15 +200,29 @@
     }
 
 
-    async function addMovieFromSearch(title, posterUrl) {
+
+    async function addMovieFromSearch(title, posterUrl, target) {
+    const status = target === "done" ? "done" : "wish";
+
     await fetch("/movies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, poster_url: posterUrl })
+        body: JSON.stringify({
+            title,
+            poster_url: posterUrl,
+            status: status
+        })
     });
+
     loadMovies();
-    alert(`"${title}" 를 위시리스트에 추가했어.`);
+
+    alert(
+        status === "wish"
+        ? `"${title}" 를 보고싶은 영화에 추가했어.`
+        : `"${title}" 를 본 영화에 추가했어.`
+    );
 }
+
 
     async function markAsDone(id) {
         await fetch(`/movies/${id}/status?status=done`, {
@@ -177,6 +238,23 @@
         loadMovies();
     }
 
+// 아래는 탭 전환용    
+
+    function showWishTab() {
+    document.getElementById("wishSection").style.display = "block";
+    document.getElementById("doneSection").style.display = "none";
+
+    document.getElementById("tab-wish").classList.add("active-tab");
+    document.getElementById("tab-done").classList.remove("active-tab");
+}
+
+    function showDoneTab() {
+    document.getElementById("wishSection").style.display = "none";
+    document.getElementById("doneSection").style.display = "block";
+
+    document.getElementById("tab-done").classList.add("active-tab");
+    document.getElementById("tab-wish").classList.remove("active-tab");
+}
 
     // 페이지 들어오면 바로 위시 리스트 로드
     loadMovies();

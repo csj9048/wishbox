@@ -37,6 +37,7 @@ def get_db():
 class MovieCreate(BaseModel):
     title: str
     poster_url: Optional[str] = None
+    status: Optional[str] = "wish"
 
 
 class MovieRead(BaseModel):
@@ -69,10 +70,15 @@ def health_check():
 # 1) 영화 위시 등록
 @app.post("/movies", response_model=MovieRead)
 def create_movie(movie: MovieCreate, db: Session = Depends(get_db)):
+    status = movie.status or "wish"
+    #방어적으로 허용된 값만 받도록
+    if status not in ("wish","done"):
+        status = "wish"
+    
     db_movie = Movie(
         title=movie.title,
         poster_url=movie.poster_url,
-        status="wish",
+        status=status,
     )
     db.add(db_movie)
     db.commit()
